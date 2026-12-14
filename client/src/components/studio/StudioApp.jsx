@@ -7,7 +7,7 @@ import Viewer3D from '../../three/Viewer3D';
 import { useThumb } from '../../three/thumbs';
 import { modelFor, viewerOpts } from './modelMap';
 import { Sidebar, TopBar, HomePage, AnsaPanel, ComingLater, Icon, NAV_MAIN, NAV_TOOLS } from './Shell';
-import { ResearchPage, DocsPage, ModulesPage, ExtensionsPage, SettingsPage } from './Pages';
+import { SettingsPage } from './Pages';
 
 const STEPS = [
   { n: 1, t: 'Vehicle' }, { n: 2, t: 'Drone type' }, { n: 3, t: 'Controller & board' },
@@ -462,10 +462,12 @@ export default function StudioApp() {
           )}
           <div className="flex flex-wrap gap-2 mt-4 items-center">
             <Btn onClick={async () => { setErr(''); try { const g = await api('/api/generate', S); setGen(g); log(`Configuration generated (${g.result})`); } catch (e) { setErr(e.message); } }} disabled={!online}>Generate configuration</Btn>
-            <Btn primary={!b?.motors} danger={b?.motors} disabled={!online || R.result === 'incompatible' || (job && ['queued', 'running'].includes(job.state))}
-              onClick={() => runJob('/api/build', { build: S.build, motors_live_ack: S.motors_live_ack }, setJob)}>Build {S.build}</Btn>
+            {status?.f411_found && (
+              <Btn primary={!b?.motors} danger={b?.motors} disabled={!online || R.result === 'incompatible' || (job && ['queued', 'running'].includes(job.state))}
+                onClick={() => runJob('/api/build', { build: S.build, motors_live_ack: S.motors_live_ack }, setJob)}>Build {S.build}</Btn>
+            )}
             <span className="font-mono text-[11px] text-zinc-500">
-              {!online ? 'Server offline: start the Node server to build.' : R.result === 'incompatible' ? 'Build locked: fix the errors first.' : `Output: build_out/${S.build}/${b?.file}`}
+              {!online ? 'Server offline: start the Node server to generate.' : R.result === 'incompatible' ? 'Generation locked: fix the errors first.' : `Target: ${S.build}`}
             </span>
           </div>
           {gen && (
@@ -605,15 +607,13 @@ export default function StudioApp() {
   const firstProblem = R.problems.find((p) => p.severity === 'block') || R.problems[0];
   const suggestions = [
     ...(S.vehicle && firstProblem ? [{ t: `Fix: ${STEPS[firstProblem.step - 1]?.t}`, i: 'bulb', go: () => go({ k: 'step', n: firstProblem.step }) }] : []),
-    { t: 'Run a simulation (F411 SITL)', i: 'play', go: () => go({ k: 'simulations' }) },
-    { t: 'Run the F411 test suite', i: 'play', go: () => go({ k: 'monitoring' }) },
     { t: 'Review hardware compatibility', i: 'check', go: () => go({ k: 'step', n: 4 }) },
+    { t: 'Generate firmware config', i: 'rocket', go: () => go({ k: 'builds' }) },
     ...(!S.vehicle ? [{ t: 'Open the F411 Quad X template', i: 'cube', go: () => create('demo') }] : []),
   ].slice(0, 4);
 
   const crumb = page.k === 'step' ? `Projects / ${projName} / ${page.n}. ${STEPS[page.n - 1]?.t}`
-    : { home: 'Home', projects: 'Projects', machines: 'Machines', research: 'Research', simulations: 'Simulations', robobench: 'RoboBench', modules: 'Module Library',
-      extensions: 'Extensions', builds: 'Builds & Deployments', monitoring: 'Monitoring', docs: 'Documentation', settings: 'Settings' }[page.k];
+    : { home: 'Home', projects: 'Projects', machines: 'Machines', builds: 'Builds & Deployments', settings: 'Settings' }[page.k] || 'Home';
   useEffect(() => { document.title = `${crumb} — ANSA Studio`; }, [crumb]);
   const activeNav = page.k === 'step' ? 'projects' : page.k;
 
@@ -671,49 +671,6 @@ export default function StudioApp() {
     </>
   );
 
-  const testBusy = testJob && ['queued', 'running'].includes(testJob.state);
-  const testPanel = (groups, title, sub) => {
-    const list = tests.filter((t) => groups.includes(t.group));
-    const summary = (testJob?.log || '').split('\n').filter((l) => /^(SUMMARY|\[PASS\]|\[FAIL\]|.*PASSED|.*FAILED|ALL .*|.* passed|.* failed)/.test(l.trim())).slice(-30);
-    return (
-      <>
-        <H title={title} sub={sub} />
-        {!online && <p className="text-xs text-zinc-500">Server offline: start the Node server to run tests.</p>}
-        {groups.map((g) => list.some((t) => t.group === g) && (
-          <div key={g} className="mb-4">
-            <div className="font-mono text-[11px] text-zinc-500 mb-2">{g.toUpperCase()}</div>
-            <div className="space-y-2">
-              {list.filter((t) => t.group === g).map((t) => {
-                const mine = testJob?.kind === 'test:' + t.id;
-                return (
-                  <div key={t.id} className="rounded-xl border border-zinc-200 p-3 flex items-center gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[13px] font-semibold text-zinc-950 flex items-center gap-2">{t.name}
-                        {mine && <Pill tone={testJob.state === 'passed' ? 'ok' : testJob.state === 'failed' ? 'bad' : 'warn'}>{testJob.state.toUpperCase()}</Pill>}
-                        {!t.found && <Pill tone="bad">SCRIPT MISSING</Pill>}</div>
-                      <div className="text-[11px] text-zinc-500 mt-0.5">{t.desc}</div>
-                      <div className="font-mono text-[10px] text-zinc-400 mt-0.5">$ {t.command}</div>
-                    </div>
-                    <Btn primary disabled={!online || testBusy || !t.found} onClick={() => runJob('/api/test', { id: t.id }, setTestJob)}>{mine && testBusy ? 'Running…' : 'Run'}</Btn>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        {testJob && list.some((t) => 'test:' + t.id === testJob.kind) && (
-          <div className="mt-3 space-y-2">
-            {summary.length > 0 && <Log className="max-h-48">{summary.join('\n')}</Log>}
-            <details><summary className="text-[11px] text-zinc-600 cursor-pointer">Full log</summary><Log className="h-72 mt-2">{testJob.log}</Log></details>
-          </div>
-        )}
-      </>
-    );
-  };
-
-  const later = {
-    robobench: ['RoboBench', 'box', 'The modular simulator ecosystem will connect here. Until then, the F411 SITL runs are in Simulations.'],
-  };
   const clearAll = () => {
     if (!window.confirm('Clear the saved project, checklist and activity from this browser?')) return;
     ['ansa.os.cfg', 'ansa.os.hw', 'ansa.os.recent', 'ansa.os.seen'].forEach((k) => localStorage.removeItem(k));
@@ -730,12 +687,10 @@ export default function StudioApp() {
     ...(cat.motors || []).map((x) => ({ kind: 'motor', id: x.id, label: x.name, item: x })),
     ...(cat.props || []).map((x) => ({ kind: 'prop', id: x.id, label: x.name, item: x })),
     ...(cat.batteries || []).map((x) => ({ kind: 'battery', id: x.id, label: x.name, item: x })),
-    ...tests.map((x) => ({ kind: 'test', id: x.id, label: x.name, sub: x.group })),
   ];
   const pickSearch = (it) => {
     if (it.kind === 'page') return nav(it.id);
     if (it.kind === 'step') return go({ k: 'step', n: it.id });
-    if (it.kind === 'test') return go({ k: it.id.startsWith('sitl') ? 'simulations' : 'monitoring' });
     const kind = { board: 'board', part: 'sensor', frame: 'frame', motor: 'motor', prop: 'prop', battery: 'battery' }[it.kind];
     show(kind, it.item);
     go({ k: 'step', n: { board: 3, part: 4, frame: 2, motor: 4, prop: 4, battery: 4 }[it.kind] });
@@ -754,17 +709,10 @@ export default function StudioApp() {
       </div>
     );
     if (page.k === 'projects') return <div className="max-w-4xl">{projectsPage()}</div>;
-    if (page.k === 'research') return <ResearchPage />;
-    if (page.k === 'docs') return <DocsPage />;
-    if (page.k === 'modules') return <ModulesPage />;
-    if (page.k === 'extensions') return <ExtensionsPage status={status} />;
-    if (page.k === 'settings') return <SettingsPage prefs={prefs} setPrefs={setPrefs} onClear={clearAll} status={status} />;
+    if (page.k === 'settings') return <SettingsPage prefs={prefs} setPrefs={setPrefs} onClear={clearAll} />;
     if (page.k === 'machines') return <div className="max-w-4xl">{engViews.db()}</div>;
     if (page.k === 'builds') return <div className="max-w-4xl space-y-10">{views[8]()}<div className="pt-6 border-t border-zinc-200">{views[9]()}</div></div>;
-    if (page.k === 'simulations') return <div className="max-w-4xl">{testPanel(['SITL (simulated quad)'], 'Simulations', 'ANSA 0.3 F411 software-in-the-loop: the real control stack flies a simulated quad on this PC. Certainty will connect here later.')}</div>;
-    if (page.k === 'monitoring') return <div className="max-w-4xl space-y-10">{testPanel(['Regression gate', 'Host tests (PC)'], 'Monitoring', 'The ANSA 0.3 F411 test suite from its repo: the regression gate and the PC host tests. Results come from the real scripts.')}<div className="pt-6 border-t border-zinc-200">{engViews.tools()}</div><div className="pt-6 border-t border-zinc-200">{engViews.pins()}</div></div>;
-    const [t, i, x] = later[page.k] || ['Not found', 'x', ''];
-    return <ComingLater title={t} icon={i} text={x} />;
+    return <HomePage onNav={nav} onCreate={create} onAsk={ask} note={note} />;
   };
 
   const showModel = page.k === 'step' || ['projects', 'machines', 'builds'].includes(page.k);

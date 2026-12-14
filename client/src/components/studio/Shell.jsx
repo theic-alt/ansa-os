@@ -56,13 +56,12 @@ export const Icon = ({ n, className = 'w-4 h-4', sw = 1.7 }) => (
 
 // ---------------------------------------------------------------- sidebar
 export const NAV_MAIN = [
-  { id: 'home', t: 'Home', i: 'home' }, { id: 'new', t: 'New Project', i: 'plus' }, { id: 'projects', t: 'Projects', i: 'folder' },
-  { id: 'machines', t: 'Machines', i: 'layers' }, { id: 'research', t: 'Research', i: 'book' }, { id: 'simulations', t: 'Simulations', i: 'play' },
-  { id: 'robobench', t: 'RoboBench', i: 'box' }, { id: 'modules', t: 'Module Library', i: 'grid' }, { id: 'extensions', t: 'Extensions', i: 'puzzle' },
+  { id: 'home', t: 'Home', i: 'home' }, { id: 'new', t: 'New Project', i: 'plus' },
+  { id: 'projects', t: 'Projects', i: 'folder' }, { id: 'machines', t: 'Machines', i: 'layers' },
 ];
 export const NAV_TOOLS = [
-  { id: 'builds', t: 'Builds & Deployments', i: 'rocket' }, { id: 'monitoring', t: 'Monitoring', i: 'pulse' },
-  { id: 'docs', t: 'Documentation', i: 'doc' }, { id: 'settings', t: 'Settings', i: 'gear' },
+  { id: 'builds', t: 'Builds & Deployments', i: 'rocket' },
+  { id: 'settings', t: 'Settings', i: 'gear' },
 ];
 
 export function Sidebar({ active, onNav }) {
@@ -245,9 +244,10 @@ export function HomePage({ onNav, onCreate, onAsk, note }) {
   const [hello, setHello] = useState(greeting);
   useEffect(() => { const t = setInterval(() => setHello(greeting()), 60000); return () => clearInterval(t); }, []);
   const eco = [
-    { t: 'ANSA', d: 'Autonomy software platform', i: 'cube', to: 'new' }, { t: 'Certainty', d: 'Unified simulation platform', i: 'play', to: 'simulations' },
-    { t: 'RoboBench', d: 'Modular simulator ecosystem', i: 'box', to: 'robobench' }, { t: 'Spaceborn Hardware', d: 'Dev boards, ELARA FCs, ARIA ESCs, HPU (future)', i: 'chip', to: 'machines' },
-    { t: 'Extensions', d: 'Tools, integrations and external APIs', i: 'puzzle', to: 'extensions' },
+    { t: 'ANSA', d: 'Autonomy software platform', i: 'cube', to: 'new' },
+    { t: 'Projects', d: '9-step vehicle configurator & 3D view', i: 'folder', to: 'projects' },
+    { t: 'Spaceborn Hardware', d: 'Dev boards, ELARA FCs, ARIA ESCs, HPU', i: 'chip', to: 'machines' },
+    { t: 'Builds & Firmware', d: 'Generate configuration & pin maps', i: 'rocket', to: 'builds' },
   ];
   return (
     <div className="max-w-[1000px] mx-auto">
@@ -271,7 +271,7 @@ export function HomePage({ onNav, onCreate, onAsk, note }) {
       {note && <p className="mt-2 text-[12px] text-amber-700">{note}</p>}
 
       <div className="mt-4 flex flex-wrap justify-center gap-3">
-        {[['Build a Machine', 'cube', 'new'], ['Research an Idea', 'book', 'research'], ['Start a Simulation', 'play', 'simulations']].map(([t, i, to]) => (
+        {[['Build a Machine', 'cube', 'new'], ['Hardware Catalog', 'layers', 'machines'], ['Firmware Studio', 'rocket', 'builds']].map(([t, i, to]) => (
           <button key={t} onClick={() => onNav(to)} className="px-5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-[12px] font-medium text-zinc-800 flex items-center gap-2"><Icon n={i} />{t}</button>
         ))}
       </div>
@@ -298,7 +298,7 @@ export function HomePage({ onNav, onCreate, onAsk, note }) {
 
       <section className="mt-5 rounded-2xl border border-zinc-200 p-4 mb-6">
         <div className="flex items-center gap-3"><OrbitMark className="w-6 h-6" /><div><div className="text-[15px] font-semibold text-zinc-950">The Spaceborn Ecosystem</div><div className="text-[11px] text-zinc-500">A connected platform to design, build, simulate and deploy autonomous systems.</div></div></div>
-        <div className="mt-4 grid grid-cols-5 gap-3">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {eco.map((e) => (
             <button key={e.t} onClick={() => onNav(e.to)} className="text-left rounded-xl border border-zinc-200 p-3 hover:border-zinc-400">
               <div className="flex items-center gap-2 text-[12px] font-semibold text-zinc-950"><Icon n={e.i} />{e.t}</div>
@@ -379,17 +379,5 @@ export function AnsaPanel({ online, activity, project, suggestions, recent, chil
         )}
       </div>
     </aside>
-  );
-}
-
-// ---------------------------------------------------------------- pages that are not built yet
-export function ComingLater({ title, icon, text }) {
-  return (
-    <div className="max-w-xl mx-auto text-center pt-16">
-      <div className="mx-auto w-14 h-14 rounded-2xl border border-zinc-200 flex items-center justify-center"><Icon n={icon} className="w-6 h-6" /></div>
-      <h1 className="font-display font-bold text-2xl text-zinc-950 mt-4">{title}</h1>
-      <p className="text-[13px] text-zinc-500 mt-2 leading-relaxed">{text}</p>
-      <span className="inline-block mt-4 text-[11px] px-2.5 py-1 rounded-full border border-zinc-200 text-zinc-600">Not in this version yet</span>
-    </div>
   );
 }
