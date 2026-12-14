@@ -19,9 +19,9 @@ const { CATALOG } = await import(pathToFileURL(path.join(SHARED, 'catalog.js')).
 
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
-const F411 = process.env.ANSA_F411_DIR || '/home/nezami/Documents/spaceborn/ANSA-0.3-F411';
+const F411 = process.env.ANSA_F411_DIR || '';
 const OUT = path.join(REPO, 'build_out');
-const ARM_BIN = '/opt/gcc-arm-none-eabi-10-2020-q4-major/bin';
+const ARM_BIN = process.env.ANSA_ARM_BIN || '';
 
 // built client: ./public (Docker) or ../client/dist (local); image folders for photos
 const publicDir = [path.join(__dirname, 'public'), path.join(REPO, 'client', 'dist')].find((d) => fs.existsSync(d)) || null;
@@ -182,7 +182,7 @@ const TESTS = [
   { id: 'sitl_baseline', group: 'SITL (simulated quad)', name: 'Baseline SITL (Pixhawk sensors)', cmd: ['sh', 'tools/run_sitl_baseline.sh', '--quiet'], desc: 'Older harness with mag + GPS.' },
 ];
 // ---- read-only project info for the Studio pages (Documentation, Module Library, Research)
-const PLAN_DIR = process.env.ANSA_PLAN_DIR || '/home/nezami/Documents/spaceborn/ANSA 0.5/tex';
+const PLAN_DIR = process.env.ANSA_PLAN_DIR || '';
 const DOCS = [
   { id: 'claude', file: 'CLAUDE.md', title: 'ANSA 0.3 F411: project guide', desc: 'What the firmware is, how it is built and its rules.' },
   { id: 'flight_test', file: 'HARDWARE_FLIGHT_TEST.md', title: 'Hardware flight test', desc: 'Step-by-step bring-up from power-on to first hover.' },
