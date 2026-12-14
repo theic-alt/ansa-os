@@ -6,7 +6,7 @@ import { checkConfig, tuningFromProps } from '../../data/engine';
 import Viewer3D from '../../three/Viewer3D';
 import { useThumb } from '../../three/thumbs';
 import { modelFor, viewerOpts } from './modelMap';
-import { Sidebar, TopBar, HomePage, AnsaPanel, ComingLater, Icon, NAV_MAIN, NAV_TOOLS } from './Shell';
+import { Sidebar, TopBar, HomePage, AnsaPanel, Icon, NAV_MAIN, NAV_TOOLS } from './Shell';
 import { SettingsPage } from './Pages';
 
 const STEPS = [
